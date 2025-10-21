@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flappy Bird Clone</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: linear-gradient(to bottom, #70c5ce, #ffffff);
+    }
+    canvas {
+      display: block;
+      margin: 0 auto;
+      background: url('https://i.imgur.com/o8Y5jK3.png') repeat-x;
+      background-size: cover;
+    }
+    #score {
+      position: absolute;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 32px;
+      font-weight: bold;
+      color: #fff;
+      text-shadow: 2px 2px 5px #000;
+      font-family: "Comic Sans MS", sans-serif;
+    }
+  </style>
+</head>
+<body>
+  <div id="score">0</div>
+  <canvas id="gameCanvas" width="400" height="600"></canvas>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const scoreEl = document.getElementById("score");
+
+    const birdImg = new Image();
+    birdImg.src = "https://i.imgur.com/sy8YwBZ.png";
+
+    const pipeTopImg = new Image();
+    pipeTopImg.src = "https://i.imgur.com/vjzVZ9O.png";
+
+    const pipeBottomImg = new Image();
+    pipeBottomImg.src = "https://i.imgur.com/SLsltTi.png";
+
+    let frames = 0;
+    let score = 0;
+    let gameOver = false;
+
+    const gravity = 0.25;
+    const jump = -4.6;
+
+    const bird = {
+      x: 60,
+      y: 150,
+      speed: 0,
+      radius: 12,
+      draw() {
+        ctx.drawImage(birdImg, this.x - 17, this.y - 12, 34, 24);
+      },
+      update() {
+        this.speed += gravity;
+        this.y += this.speed;
+
+        if (this.y + this.radius >= canvas.height) {
+          gameOver = true;
+        }
+      },
+      flap() {
+        this.speed = jump;
+      }
+    };
+
+    const pipes = [];
+    const pipeGap = 110;
+
+    function spawnPipe() {
+      const topYPos = -Math.random() * 200 - 100;
+      pipes.push({
+        x: canvas.width,
+        y: topYPos,
+      });
+    }
+
+    function drawPipes() {
+      pipes.forEach(pipe => {
+        ctx.drawImage(pipeTopImg, pipe.x, pipe.y);
+        ctx.drawImage(pipeBottomImg, pipe.x, pipe.y + pipeTopImg.height + pipeGap);
+      });
+    }
+
+    function updatePipes() {
+      pipes.forEach(pipe => {
+        pipe.x -= 2;
+
+        if (pipe.x + pipeTopImg.width < 0) {
+          pipes.shift();
+          score++;
+          scoreEl.textContent = score;
+        }
+
+        // çarpışma kontrolü
+        if (
+          bird.x + bird.radius > pipe.x &&
+          bird.x - bird.radius < pipe.x + pipeTopImg.width &&
+          (bird.y - bird.radius < pipe.y + pipeTopImg.height ||
+           bird.y + bird.radius > pipe.y + pipeTopImg.height + pipeGap)
+        ) {
+          gameOver = true;
+        }
+      });
+    }
+
+    function resetGame() {
+      bird.y = 150;
+      bird.speed = 0;
+      pipes.length = 0;
+      score = 0;
+      scoreEl.textContent = score;
+      gameOver = false;
+      spawnPipe();
+    }
+
+    function loop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      bird.update();
+      bird.draw();
+
+      if (frames % 90 === 0) {
+        spawnPipe();
+      }
+
+      updatePipes();
+      drawPipes();
+
+      frames++;
+
+      if (!gameOver) {
+        requestAnimationFrame(loop);
+      } else {
+        ctx.fillStyle = "rgba(0,0,0,0.5)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#fff";
+        ctx.font = "36px Arial";
+        ctx.fillText("Oyun Bitti!", 120, 280);
+        ctx.font = "20px Arial";
+        ctx.fillText("Tekrar başlamak için tıkla", 90, 320);
+
+        canvas.addEventListener("click", resetGame, { once: true });
+      }
+    }
+
+    canvas.addEventListener("click", () => {
+      if (!gameOver) bird.flap();
+    });
+
+    resetGame();
+    loop();
+  </script>
+</body>
+</html>
